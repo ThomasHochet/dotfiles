@@ -61,6 +61,11 @@ the clock opens Morgen, and the power buttons call `~/.config/i3/scripts/powerme
 ~/.config/i3/neon/outline on | off      # cut-corner outline around windows
 ```
 
+### Calendar
+
+Click the date in the bar. Scroll or use the arrows to change month, click the month to come back to today.
+Weeks start on Monday (`FIRST` in `neon/bar/cal.py`).
+
 ### Desktop
 
 An empty workspace shows a dashboard (clock, gauges, network, media controls, shortcuts) and an audio visualizer.
@@ -84,6 +89,31 @@ Render them once with `python3 neon/wall/scenes.py all` and they join the `$mod+
 `wallpaper add` takes your own GIFs, videos and images (add `--fit` to avoid cropping), and **`$mod+Shift+w`** steps
 through them. You can also drop files into `Wallpapers/Neon` in your pictures folder: the key picks up new ones.
 They are converted into `~/.local/share/neon/wall/library/`, outside this repo.
+
+### Firefox
+
+![](docs/firefox.jpg)
+
+```sh
+~/.config/i3/neon/apps/firefox.py setup    # once, then restart Firefox
+~/.config/i3/neon/apps/firefox.py remove   # take it out again
+```
+
+Adds one `@import` line to `userChrome.css` and `userContent.css` in your default profile; your own rules stay.
+It follows the theme switcher, but Firefox only reads these files when it starts, so restart it after switching.
+Websites are not restyled. Made for Firefox 162; a big Firefox redesign can break parts of it.
+
+### Obsidian
+
+![](docs/obsidian.jpg)
+
+```sh
+~/.config/i3/neon/apps/obsidian.py install   # adds the theme "Denno Neon" to your vaults
+~/.config/i3/neon/apps/obsidian.py remove
+```
+
+Then pick **Denno Neon** in Settings > Appearance. Its dark version is Neon, its light version Neon White.
+With the base colour scheme on "Adapt to system" it follows the theme switcher. Made for Obsidian 1.15.
 
 ## Make your own theme
 

@@ -90,8 +90,7 @@
     (system)
     (controls)
     (chip :id "clock" :cls "clock" :jp {clock.jp} :en {clock.en} :val {clock.hm}
-          :onclick "i3-msg -q '[class=\"Morgen\"] focus' || morgen &"
-          :onrightclick "eww -c {{active}}/eww open --toggle calendar")
+          :onclick "{{root}}/bar/cal.py toggle &")
     (box :class "pill traypill"
       (systray :icon-size 22 :spacing 8 :prepend-new true))
     (chip :id "power" :jp "⏻ 終了" :en "⏻ EXIT" :cls "power"
@@ -111,15 +110,38 @@
   :reserve (struts :distance "46px" :side "bottom")
   (bar))
 
+;; ───────────── calendar: click the date; scroll or arrows change the month, the title goes back to today ─────────────
+(defvar CAL "{{root}}/bar/cal.py")
+(defvar cal '{"jp":"","en":"","prev":"","next":"","now":true,"head":[],"weeks":[]}')
+
+(defwidget calendar-popup []
+  (eventbox :onscroll "[ {} = up ] && ${CAL} show ${cal.prev} & [ {} = down ] && ${CAL} show ${cal.next} &"
+    (box :class "popup" :orientation "v" :space-evenly false
+      (box :class "cal-top" :space-evenly false
+        (label :class "popup-title" :text "暦 // CALENDAR")
+        (button :class "cal-key close" :hexpand true :halign "end" :onclick "${CAL} toggle &" "✕"))
+      (box :class "cal-nav" :space-evenly false
+        (button :class "cal-key" :onclick "${CAL} show ${cal.prev} &" "◀")
+        (eventbox :hexpand true :cursor "pointer" :onclick "${CAL} today &"
+                  :onhover "${G} enter cal '${cal.en}'" :onhoverlost "${G} leave cal '${cal.jp}'"
+          (label :class "cal-month ${glitch.hov == 'cal' ? 'hov' : ''} ${cal.now ? '' : 'away'}"
+                 :text {glitch.hov == "cal" ? glitch.txt : cal.jp}))
+        (button :class "cal-key" :onclick "${CAL} show ${cal.next} &" "▶"))
+      (box :class "cal-head"
+        (for h in {cal.head}
+          (label :class "cal-day ${h.c}" :text {glitch.hov == "cal" ? h.en : h.jp})))
+      (box :orientation "v"
+        (for week in {cal.weeks}
+          (box
+            (for day in week
+              (label :class "cal-day ${day.c}" :text {day.d}))))))))
+
 (defwindow calendar
   :monitor 0
-  :geometry (geometry :x "-24px" :y "-56px" :anchor "bottom right")
+  :geometry (geometry :x "-24px" :y "-56px" :width "330px" :anchor "bottom right")
   :stacking "fg"
   :wm-ignore true
-  (box :class "popup"
-    (box :orientation "v" :space-evenly false
-      (label :class "popup-title" :xalign 0 :text "暦 // CALENDAR")
-      (calendar :class "cal" :show-week-numbers false))))
+  (calendar-popup))
 
 ;; ───────────── dashboard: opened on empty workspaces by ../../desktop/desktopd.py ─────────────
 (defvar D "{{root}}/desktop")

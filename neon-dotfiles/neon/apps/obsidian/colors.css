@@ -1,0 +1,40 @@
+/* {{name}} {{kanji}} */
+.theme-{{scheme}} {
+  color-scheme: {{scheme}};
+  --neon-bright: {{bright}}; --neon-primary: {{primary}}; --neon-accent: {{accent}}; --neon-glow: {{glow}}; --neon-label: {{label}};
+  --neon-second: {{second}}; --neon-line: {{line}}; --neon-panel: {{panel}}; --neon-raised: {{raised}}; --neon-view: {{view}};
+  --neon-ghost-a: {{static_b}}; --neon-ghost-b: {{static_a}};
+  --neon-tint-1: {{glow|rgba 0.08}}; --neon-tint-2: {{glow|rgba 0.16}}; --neon-tint-3: {{glow|rgba 0.26}}; --neon-halo: {{glow|rgba 0.45}};
+  --neon-haze: {{second|rgba 0.30}}; --neon-grid-a: {{primary|rgba 0.30}}; --neon-grid-b: {{accent|rgba 0.30}};
+  --neon-kanji: "{{kanji}}"; --neon-name: "{{name}}";
+
+  --accent-h: {{accent_h}}; --accent-s: {{accent_s}}; --accent-l: {{accent_l}};
+  --mono-rgb-0: {{view_rgb}}; --mono-rgb-100: {{bright_rgb}};
+  --color-base-00: {{view}}; --color-base-05: {{view}}; --color-base-10: {{bg}}; --color-base-20: {{bg}}; --color-base-25: {{panel}};
+  --color-base-30: {{line}}; --color-base-35: {{line}}; --color-base-40: {{line}}; --color-base-50: {{dim}}; --color-base-60: {{dim}};
+  --color-base-70: {{dim}}; --color-base-100: {{ink}};
+  --color-red: {{red}}; --color-red-rgb: {{red_rgb}}; --color-orange: {{amber}}; --color-orange-rgb: {{amber_rgb}};
+  --color-yellow: {{amber}}; --color-yellow-rgb: {{amber_rgb}}; --color-green: {{green}}; --color-green-rgb: {{green_rgb}};
+  --color-cyan: {{glow}}; --color-cyan-rgb: {{glow_rgb}}; --color-blue: {{second}}; --color-blue-rgb: {{second_rgb}};
+  --color-purple: {{second}}; --color-purple-rgb: {{second_rgb}}; --color-pink: {{accent}}; --color-pink-rgb: {{accent_rgb}};
+
+  --background-primary: {{view}}; --background-primary-alt: {{panel}}; --background-secondary: {{bg}}; --background-secondary-alt: {{panel}};
+  --background-modifier-border: {{line}}; --background-modifier-border-hover: {{second}}; --background-modifier-border-focus: {{glow}};
+  --background-modifier-hover: {{glow|rgba 0.10}}; --background-modifier-active-hover: {{glow|rgba 0.18}};
+  --background-modifier-form-field: {{view}}; --background-modifier-cover: {{deep|rgba 0.6}};
+  --text-normal: {{ink}}; --text-muted: {{muted}}; --text-faint: {{dim}}; --text-accent: {{label}}; --text-accent-hover: {{accent}};
+  --text-on-accent: {{on_accent}}; --text-selection: {{accent|rgba 0.30}}; --text-highlight-bg: {{amber|rgba 0.30}};
+  --interactive-normal: {{raised}}; --interactive-hover: {{line}}; --interactive-accent: {{accent_fill}}; --interactive-accent-hover: {{second}};
+  --caret-color: {{accent}};
+
+  --h1-color: {{bright}}; --h2-color: {{primary}}; --h3-color: {{label}}; --h4-color: {{second_text}}; --h5-color: {{amber}}; --h6-color: {{dim}};
+  --inline-title-color: {{bright}};
+  --link-color: {{label}}; --link-color-hover: {{accent}}; --link-external-color: {{link_out}}; --link-external-color-hover: {{accent}};
+  --link-unresolved-color: {{dim}}; --link-unresolved-opacity: 1;
+  --bold-color: {{bright}}; --italic-color: {{link_out}};
+  --code-background: {{panel}}; --code-normal: {{code}}; --code-comment: {{dim}}; --code-keyword: {{label}}; --code-string: {{green}};
+  --code-function: {{link_out}}; --code-property: {{second_text}}; --code-value: {{amber}}; --code-tag: {{label}}; --code-important: {{red}};
+  --code-operator: {{label}}; --code-punctuation: {{dim}};
+  --graph-node: {{glow}}; --graph-node-focused: {{accent}}; --graph-node-tag: {{green}}; --graph-node-attachment: {{amber}};
+  --graph-node-unresolved: {{dim}}; --graph-line: {{line}}; --graph-text: {{ink}};
+}
