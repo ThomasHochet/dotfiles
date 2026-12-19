@@ -1,0 +1,18 @@
+/* neon twin of powermenu.rasi (also used for the yes/no confirmation) */
+configuration { show-icons: false; }
+@import "base.rasi"
+* { font: "JetBrainsMono Nerd Font 15"; }
+window   { width: 1100px; location: center; anchor: center; border-color: {{red}}; }
+inputbar { children: [ prompt ]; padding: 14px 22px; }
+prompt   { text-color: {{red}}; }
+listview { lines: 1; columns: 7; padding: 22px; spacing: 14px; dynamic: true; }
+element  {
+    orientation: vertical; padding: 26px 0;
+    background-color: {{hud_alt|rgba 80%}};
+    border: 1px 1px 2px 1px; border-color: {{primary|rgba 20%}};
+}
+element selected.normal {
+    background-image: linear-gradient(to top, {{red|rgba 40%}}, {{red|rgba 0%}});
+    border-color: {{red}}; text-color: @bright;
+}
+element-text { horizontal-align: 0.5; }

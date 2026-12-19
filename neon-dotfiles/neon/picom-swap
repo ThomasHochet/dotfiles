@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# picom-swap neon|classic — swap the compositor config; falls back to classic if neon fails
+CL="${XDG_CONFIG_HOME:-$HOME/.config}/picom/picom.conf"
+ACTIVE="$HOME/.local/share/neon/active"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/neon"; LOG="$CACHE/picom.log"; mkdir -p "$CACHE"
+[ "$1" = neon ] && want="$ACTIVE/picom.conf" || want="$CL"
+sum="$(cat "$want" "$ACTIVE/glitch.glsl" 2>/dev/null | md5sum)"
+# already running with exactly this config?
+pgrep -x picom -a | grep -qF -- "$want" && [ "$2" != force ] && [ "$sum" = "$(cat "$CACHE/picom.sum" 2>/dev/null)" ] && exit 0
+quit() { pkill -x picom; for _ in $(seq 40); do pgrep -x picom >/dev/null || return; sleep 0.05; done; }
+quit; : >"$LOG"
+picom -b --config "$want" --log-file "$LOG" --log-level warn
+sleep 1
+if pgrep -x picom >/dev/null; then echo "$sum" >"$CACHE/picom.sum"
+else echo "picom: $want failed, using classic" | tee -a "$LOG"; picom -b --config "$CL"; fi

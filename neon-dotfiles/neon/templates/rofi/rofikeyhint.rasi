@@ -1,0 +1,9 @@
+/* neon twin of rofikeyhint.rasi */
+configuration { show-icons: false; }
+@import "base.rasi"
+window   { width: 900px; }
+inputbar { children: [ prompt, textbox-sep, entry ]; }
+prompt   { str: "操作"; }
+listview { lines: 12; columns: 1; spacing: 2px; }
+element  { padding: 6px 14px; }
+element-text { font: "JetBrainsMono Nerd Font 11"; }

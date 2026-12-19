@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""i3 theme switcher.
+  theme menu      pick a theme from the visual menu ($mod+Shift+t)
+  theme NAME      switch to it ("classic" = your own setup)
+  theme next      switch to the next one
+  theme reload    rebuild the current theme after editing templates/ or palettes/
+  theme list      show what is available
+"""
+import fcntl, json, os, re, subprocess, sys
+
+import palette
+
+I3 = os.path.expanduser("~/.config/i3")
+DIR = palette.HERE
+CLASSIC = f"{I3}/themes/classic.conf"
+
+
+def feh_lines():
+    """The wallpaper command(s) of the classic theme."""
+    text = open(CLASSIC).read() if os.path.exists(CLASSIC) else ""
+    return re.findall(r"^\s*exec (?:--no-startup-id )?(.*\bfeh\b.*)$", text, re.M)
+
+
+def themes():
+    cur, out = palette.current(), []
+    for t in palette.ids():
+        p = palette.load(t)
+        out.append({k: p[k] for k in ("id", "name", "kanji", "about", "hud", "fg", "bright", "dim", "primary", "accent", "second", "amber")}
+                   | {"image": palette.wall(t)})
+    if os.path.exists(CLASSIC):
+        feh = feh_lines()
+        img = os.path.expanduser(feh[-1].split()[-1].strip("'\"")) if feh else ""
+        out.append(dict(id="classic", name="Classic", kanji="原点", about="your original setup", image=img, hud="#1a1a1d", fg="#abb2bf",
+                        bright="#ffffff", dim="#5c6370", primary="#61afef", accent="#c678dd", second="#98c379", amber="#e5c07b"))
+    for t in out:
+        t["current"] = t["id"] == cur
+    return out
+
+
+def use(name):
+    if name not in [t["id"] for t in themes()]:
+        sys.exit(f"no such theme: {name}\navailable: " + ", ".join(t["id"] for t in themes()))
+    if name == "classic":
+        subprocess.run([f"{DIR}/neon", "stop"])
+        for cmd in feh_lines():  # i3 restart doesn't re-run plain exec lines
+            subprocess.run(cmd, shell=True)
+        conf = "themes/classic.conf"
+    else:
+        subprocess.run([f"{DIR}/neon", "kill"])
+        r = subprocess.run([sys.executable, f"{DIR}/build.py", name])
+        if r.returncode:
+            print(f"theme: could not build {name}, keeping the current one", file=sys.stderr)
+            subprocess.run([f"{DIR}/neon", "start"])
+            sys.exit(1)
+        conf = f"{palette.ACTIVE}/i3.conf"
+    os.makedirs(palette.DATA, exist_ok=True)
+    with open(palette.STATE, "w") as f:
+        f.write(name + "\n")
+    tmp = f"{I3}/theme.conf.tmp"
+    if os.path.lexists(tmp):
+        os.unlink(tmp)
+    os.symlink(conf, tmp)
+    os.replace(tmp, f"{I3}/theme.conf")
+    subprocess.run(["i3-msg", "-q", "restart"])
+
+
+def menu():
+    lock = open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "neon-theme-menu.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return  # already open
+    r = subprocess.run([sys.executable, f"{DIR}/launcher/launcherd.py", "--themes"], input=json.dumps(themes()),
+                       capture_output=True, text=True)
+    lock.close()
+    pick = r.stdout.strip()
+    if r.returncode:
+        sys.exit(r.stderr)
+    if pick and pick != palette.current():
+        use(pick)
+
+
+arg = sys.argv[1] if len(sys.argv) > 1 else ""
+if arg == "menu":
+    menu()
+elif arg == "list":
+    for t in themes():
+        print(("* " if t["current"] else "  ") + f"{t['id']:<14}{t['kanji']}  {t['about']}")
+elif arg in ("next", "toggle"):
+    names = [t["id"] for t in themes()]
+    cur = palette.current()
+    use(names[(names.index(cur) + 1) % len(names)] if cur in names else names[0])
+elif arg == "reload":
+    use(palette.current())
+elif arg and not arg.startswith("-"):
+    use(arg)
+else:
+    print(__doc__)

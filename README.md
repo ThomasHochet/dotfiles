@@ -26,6 +26,12 @@ Very barebone config for my personnal enjoyment.
 
 ## Theme used: [Catppuccin](https://github.com/catppuccin/catppuccin)
 
+## Neon themes: [neon-dotfiles](./neon-dotfiles)
+Switchable sci-fi anime themes for i3 (Neon and Neon White), next to my classic setup.
+Animated wallpapers, bar, launcher, dashboard and theme menu. Install steps are in [its README](./neon-dotfiles/README.md).
+
+![neon](./neon-dotfiles/docs/neon.jpg)
+
 ## Stowing my dotfiles
 Currently using [stow](https://www.gnu.org/software/stow/) to manage my dotfiles with this current folder/repository.
 Takes this folder for example :

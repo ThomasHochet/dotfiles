@@ -1,0 +1,191 @@
+;; ─────────────────────────────────────────────────────────────
+;;  電脳 neonbar (eww) — Japanese labels that glitch into English
+;;  Style: eww.scss · helper scripts: ../../bar
+;;  Template: edit here, then  ~/.config/i3/neon/theme reload
+;; ─────────────────────────────────────────────────────────────
+
+(defvar G "{{root}}/bar/g")          ; hover → glitch engine
+(defvar S "{{root}}/bar")
+(defvar SCRIPTS "~/.config/i3/scripts")              ; your classic i3 scripts
+
+(deflisten glitch :initial '{"hov":"","txt":"","burst":false}' "python3 {{root}}/bar/glitch.py")
+(deflisten i3     :initial '{"ws":[],"title":""}'          "python3 {{root}}/bar/i3.py")
+(deflisten vol    :initial '{"vol":0,"muted":false}'       "{{root}}/bar/volume.sh")
+(defpoll clock :interval "1s" :initial '{"hm":"","jp":"","en":""}' "{{root}}/bar/clock.sh")
+(defpoll ppd   :interval "5s" :initial "balanced" "powerprofilesctl get")
+
+;; a module: JP label (scrambles to EN on hover) + value
+(defwidget chip [id jp en ?val ?cls ?onclick ?onrightclick ?onscroll]
+  (eventbox :onhover "${G} enter ${id} '${en}'"
+            :onhoverlost "${G} leave ${id} '${jp}'"
+            :onclick {onclick ?: ""} :onrightclick {onrightclick ?: ""} :onscroll {onscroll ?: ""}
+            :cursor "pointer"
+    (box :class "chip ${cls ?: ''} ${glitch.hov == id ? 'hover' : ''} ${glitch.hov == id && glitch.burst ? 'glitch' : ''}"
+         :space-evenly false :spacing 7 :valign "fill"
+      (label :class "tag" :text {glitch.hov == id ? glitch.txt : jp})
+      (label :class "val" :visible {(val ?: "") != ""} :text {val ?: ""})
+      (children))))
+
+(defwidget workspaces []
+  (box :class "pill workspaces" :space-evenly false
+    (for w in {i3.ws}
+      (chip :id "ws${w.num}" :jp "${w.jp} ${w.icon}" :en "${w.en} ${w.icon}"
+            :cls "ws ${w.focused ? 'focused' : ''} ${w.visible ? 'visible' : ''} ${w.urgent ? 'urgent' : ''}"
+            :onclick "i3-msg -q workspace number ${w.num}"
+            :onscroll "[ {} = up ] && i3-msg -q workspace prev_on_output || i3-msg -q workspace next_on_output"))))
+
+(defwidget left []
+  (box :space-evenly false :halign "start"
+    (chip :id "logo" :jp "◢ {{kanji}}" :en "◢ {{name}}" :cls "logo"
+          :onrightclick "{{root}}/theme menu &"
+          :onclick "rofi -modi drun -show drun -config ~/.config/rofi/rofidmenu.rasi")
+    (workspaces)
+    (label :class "title" :limit-width 70 :show-truncated true
+           :text {i3.title != "" ? "▸ ${i3.title}" : "▸ 待機中 // IDLE"})))
+
+(defwidget system []
+  (box :class "pill" :space-evenly false
+    (chip :id "disk" :jp "容量" :en "DISK" :onclick "thunar &"
+          :val "${round(EWW_DISK['/'].free / 1073741824, 0)}G"
+          :cls {EWW_DISK['/'].used_perc > 90 ? "warn" : ""})
+    (chip :id "mem" :jp "記憶" :en "MEM"
+          :val "${round(EWW_RAM.used_mem_perc, 0)}%"
+          :cls {EWW_RAM.used_mem_perc > 85 ? "warn" : ""})
+    (chip :id "cpu" :jp "演算" :en "CPU"
+          :val "${round(EWW_CPU.avg, 0)}%"
+          :cls {EWW_CPU.avg > 80 ? "warn" : ""})
+    (chip :id "temp" :jp "温度" :en "TEMP"
+          :val "${round(EWW_TEMPS.CORETEMP_PACKAGE_ID_0 ?: 0, 0)}°"
+          :cls {(EWW_TEMPS.CORETEMP_PACKAGE_ID_0 ?: 0) >= 90 ? "crit" : (EWW_TEMPS.CORETEMP_PACKAGE_ID_0 ?: 0) >= 70 ? "warn" : ""})
+    (battery)))
+
+(defwidget battery []
+  (box :visible {(EWW_BATTERY.BAT1 ?: "") != ""}
+    (chip :id "bat"
+          :jp {EWW_BATTERY.BAT1.status == "Discharging" || EWW_BATTERY.BAT1.status == "Not charging" ? "電池" : "充電"}
+          :en {EWW_BATTERY.BAT1.status == "Discharging" || EWW_BATTERY.BAT1.status == "Not charging" ? "BATT" : "CHRG"}
+          :val "${EWW_BATTERY.BAT1.capacity}%"
+          :cls {EWW_BATTERY.BAT1.status != "Discharging" ? "charging"
+                : EWW_BATTERY.BAT1.capacity <= 12 ? "crit"
+                : EWW_BATTERY.BAT1.capacity <= 30 ? "warn" : ""})))
+
+(defwidget controls []
+  (box :class "pill" :space-evenly false
+    (chip :id "vol" :jp {vol.muted ? "消音" : "音量"} :en {vol.muted ? "MUTE" : "VOL"}
+          :val "${vol.vol}%" :cls {vol.muted ? "muted" : ""}
+          :onclick "pavucontrol &"
+          :onrightclick "pactl set-sink-mute @DEFAULT_SINK@ toggle"
+          :onscroll "[ {} = up ] && pactl set-sink-volume @DEFAULT_SINK@ +5% || pactl set-sink-volume @DEFAULT_SINK@ -5%"
+      (revealer :reveal {glitch.hov == "vol"} :transition "slideright" :duration "180ms"
+        (scale :class "volslider" :min 0 :max 101 :value {vol.vol} :width 120
+               :onchange "pactl set-sink-volume @DEFAULT_SINK@ {}%")))
+    (chip :id "ppd" :jp "電力" :en "PWR"
+          :val {glitch.hov == "ppd"
+                  ? (ppd == "power-saver" ? "SAVER" : ppd == "performance" ? "PERF" : "BALANCE")
+                  : (ppd == "power-saver" ? "省電力" : ppd == "performance" ? "全開" : "均衡")}
+          :onclick "${SCRIPTS}/power-profiles &")))
+
+(defwidget right []
+  (box :space-evenly false :halign "end"
+    (system)
+    (controls)
+    (chip :id "clock" :cls "clock" :jp {clock.jp} :en {clock.en} :val {clock.hm}
+          :onclick "i3-msg -q '[class=\"Morgen\"] focus' || morgen &"
+          :onrightclick "eww -c {{active}}/eww open --toggle calendar")
+    (box :class "pill traypill"
+      (systray :icon-size 22 :spacing 8 :prepend-new true))
+    (chip :id "power" :jp "⏻ 終了" :en "⏻ EXIT" :cls "power"
+          :onclick "${SCRIPTS}/powermenu &")))
+
+(defwidget bar []
+  (box :class "bar" :space-evenly false
+    (box :hexpand true :halign "start" (left))
+    (right)))
+
+(defwindow bar
+  :monitor 0
+  :geometry (geometry :x "0px" :y "0px" :width "100%" :height "46px" :anchor "bottom center")
+  :stacking "fg"
+  :windowtype "dock"
+  :wm-ignore false
+  :reserve (struts :distance "46px" :side "bottom")
+  (bar))
+
+(defwindow calendar
+  :monitor 0
+  :geometry (geometry :x "-24px" :y "-56px" :anchor "bottom right")
+  :stacking "fg"
+  :wm-ignore true
+  (box :class "popup"
+    (box :orientation "v" :space-evenly false
+      (label :class "popup-title" :xalign 0 :text "暦 // CALENDAR")
+      (calendar :class "cal" :show-week-numbers false))))
+
+;; ───────────── dashboard: opened on empty workspaces by ../../desktop/desktopd.py ─────────────
+(defvar D "{{root}}/desktop")
+(deflisten media :initial '{"on":false,"playing":false,"title":"","artist":"","app":"","pos":0}' "python3 {{root}}/desktop/media.py")
+(deflisten net   :initial '{"down":"…","up":"…"}' "{{root}}/desktop/net.sh")
+(defpoll uptime  :interval "60s" :initial "" "awk '{printf \"%dh %02dm\", $1 / 3600, $1 % 3600 / 60}' /proc/uptime")
+
+;; a label that glitches into English like the bar
+(defwidget tagline [id jp en ?cls]
+  (eventbox :onhover "${G} enter ${id} '${en}'" :onhoverlost "${G} leave ${id} '${jp}'"
+    (label :class "tag ${cls ?: ''} ${glitch.hov == id ? 'hov' : ''}" :text {glitch.hov == id ? glitch.txt : jp})))
+
+(defwidget gauge [id jp en value text ?cls]
+  (box :class "gauge ${cls ?: ''}" :orientation "v" :space-evenly false :spacing 6
+    (overlay
+      (circular-progress :class "ring back" :width 78 :height 78 :value 100 :thickness 5 :start-at 75)
+      (circular-progress :class "ring" :width 78 :height 78 :value {value} :thickness 5 :start-at 75 :clockwise true)
+      (label :class "num" :text text))
+    (tagline :id id :jp jp :en en)))
+
+(defwidget act [id jp en icon cmd]
+  (eventbox :cursor "pointer" :onclick "${cmd}" :onhover "${G} enter ${id} '${en}'" :onhoverlost "${G} leave ${id} '${jp}'"
+    (box :class "act ${glitch.hov == id ? 'hov' : ''}" :orientation "v" :space-evenly false :spacing 2
+      (label :class "icon" :text icon)
+      (label :class "tag" :text {glitch.hov == id ? glitch.txt : jp}))))
+
+(defwidget dashboard []
+  (box :class "dash" :orientation "v" :space-evenly false :spacing 12
+    (box :class "card main" :orientation "v" :space-evenly false
+      (box :space-evenly false
+        (label :class "big" :text {clock.hm})
+        (box :orientation "v" :space-evenly false :hexpand true :halign "end" :valign "center"
+          (label :class "date" :xalign 1 :text {clock.jp})
+          (label :class "sub" :xalign 1 :text {clock.en})))
+      (box :space-evenly false
+        (tagline :id "dup" :jp "稼働時間" :en "UPTIME  ")
+        (label :class "sub right" :hexpand true :xalign 1 :text uptime)))
+    (box :class "card" :spacing 6
+      (gauge :id "dcpu" :jp "演算" :en "CPU" :value {EWW_CPU.avg} :text "${round(EWW_CPU.avg, 0)}" :cls {EWW_CPU.avg > 80 ? "hot" : ""})
+      (gauge :id "dmem" :jp "記憶" :en "MEM" :value {EWW_RAM.used_mem_perc} :text "${round(EWW_RAM.used_mem_perc, 0)}" :cls {EWW_RAM.used_mem_perc > 85 ? "hot" : ""})
+      (gauge :id "ddisk" :jp "容量" :en "DISK" :value {EWW_DISK['/'].used_perc} :text "${round(EWW_DISK['/'].used_perc, 0)}" :cls {EWW_DISK['/'].used_perc > 90 ? "hot" : ""})
+      (gauge :id "dbat" :jp "電池" :en "BATT" :value {EWW_BATTERY.BAT1.capacity ?: 100} :text "${EWW_BATTERY.BAT1.capacity ?: '—'}" :cls {(EWW_BATTERY.BAT1.capacity ?: 100) <= 20 ? "hot" : ""}))
+    (box :class "card" :space-evenly true
+      (box :space-evenly false :spacing 10 (tagline :id "ddown" :jp "受信 ▼" :en "DOWN ▼") (label :class "val" :text {net.down}))
+      (box :space-evenly false :spacing 10 (tagline :id "dupl" :jp "送信 ▲" :en "UP   ▲") (label :class "val" :text {net.up})))
+    (box :class "card media" :orientation "v" :space-evenly false :spacing 6
+      (box :space-evenly false
+        (tagline :id "dmedia" :jp {media.playing ? "再生中" : media.on ? "一時停止" : "無音"} :en {media.playing ? "PLAYING" : media.on ? "PAUSED" : "SILENCE"})
+        (label :class "sub" :hexpand true :xalign 1 :text {media.app}))
+      (label :class "song" :xalign 0 :limit-width 34 :show-truncated true :text {media.on ? media.title : "何も再生していません"})
+      (label :class "sub" :xalign 0 :limit-width 40 :show-truncated true :visible {media.artist != ""} :text {media.artist})
+      (progress :class "pos" :visible {media.on} :value {media.pos})
+      (box :class "keys" :visible {media.on}
+        (button :onclick "${D}/media.py prev &" "󰒮")
+        (button :onclick "${D}/media.py toggle &" {media.playing ? "󰏤" : "󰐊"})
+        (button :onclick "${D}/media.py next &" "󰒭")))
+    (box :class "card acts"
+      (act :id "aterm" :jp "端末" :en "TERM" :icon "󰆍" :cmd "kitty &")
+      (act :id "aweb" :jp "網" :en "WEB" :icon "󰖟" :cmd "firefox &")
+      (act :id "afile" :jp "書庫" :en "FILE" :icon "󰉋" :cmd "thunar &")
+      (act :id "awall" :jp "壁紙" :en "WALL" :icon "󰸉" :cmd "{{root}}/wallpaper next &")
+      (act :id "atheme" :jp "主題" :en "SKIN" :icon "󰏘" :cmd "{{root}}/theme menu &"))))
+
+(defwindow dashboard
+  :monitor 0
+  :geometry (geometry :x "-44px" :y "-340px" :width "470px" :anchor "bottom right")
+  :stacking "bg"
+  :wm-ignore true
+  (dashboard))

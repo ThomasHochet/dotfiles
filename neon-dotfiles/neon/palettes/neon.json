@@ -1,0 +1,35 @@
+{
+  "name": "Neon", "kanji": "電脳", "about": "night city, cyan + magenta", "order": 1, "scheme": "dark",
+  "icons": "Tela-circle-dracula",
+
+  "bg": "#0b0c18", "view": "#080914", "panel": "#10122a", "raised": "#171a38", "line": "#2a3563", "deep": "#04050c",
+  "fg": "#c9d3f5", "bright": "#eef4ff", "dim": "#7c86b5",
+  "primary": "#29f0ff", "accent": "#ff2e88", "glow": "#29f0ff", "label": "#ff2e88", "second": "#8a5cff",
+  "amber": "#ffb347", "red": "#ff3b3b", "green": "#3dffa8", "danger_fg": "#ffd0d8",
+
+  "hud": "#070812", "hud_alt": "#101226", "hud_edge": "rgba(41, 240, 255, 0.18)", "tray_bg": "rgba(7, 8, 18, 0.88)", "tray_fg": "#29f0ff", "crit_bg": "#1a0510",
+  "scrim": [0.015, 0.015, 0.05, 0.66], "scan": 0.28, "ghost": ["#ff2e88", "#29f0ff"],
+
+  "idle_outline": "#5945b3", "idle_corner": "#8a5cff", "idle_border": "#1a1b2e", "idle_border2": "#2a2b45",
+  "idle_shadow": "#3a2a78", "dim_amount": 0.22, "dim_tint": "vec3(0.82, 0.80, 1.25)",
+  "static": ["#29f0ff", "#ff2e88"],
+
+  "wall": {
+    "title": "電脳空間", "title_color": "#e2ecff", "ring_text": "#29f0ff",
+    "caption": ["CYBERSPACE", "SECTOR 07", "LAYER ∞", "", "第七区画", "深層接続"],
+    "white": "#e2ecff", "dim": "#5a648c",
+    "sky": [[4, 5, 14], [22, 10, 48]], "floor": [6, 4, 16], "haze": [[60, 20, 90], [150, 30, 100]],
+    "star": [[120, 130, 255], [220, 230, 255]],
+    "city": [[26, 12, 52], [12, 6, 28]], "city_off": [6, 4, 16],
+    "lights": ["#29f0ff", "#29f0ff", "#ffb347", "#ff2e88", "#e2ecff"],
+    "dust": ["#29f0ff", "#29f0ff", "#ff2e88", "#e2ecff", "#8a5cff"],
+    "band": [8, 6, 20], "scan": 0.80, "vignette": 0.9,
+    "halo": "#7a2bb0", "halo_strength": 0.55,
+    "girl": {
+      "skin": "#e9e4f2", "skin_shade": "#9a8fc0", "blush": "#c987b8", "mouth": "#b0568c", "hair": "#0b0716",
+      "hair_light": "#8f86b8", "hair_line": "#0b0716", "flyaway": "#29f0ff", "line": "#0b0716", "eye": "#ff2e88",
+      "eye_light": "#ffd0e4", "eye_dark": "#1a0616", "eye_white": "#ffffff", "coat": "#0b0914", "coat_line": "#6d62a0",
+      "accent": "#29f0ff", "metal": "#b9c4e6", "rim": "#29f0ff"
+    }
+  }
+}

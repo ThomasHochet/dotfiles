@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# start|stop|wall|kill the theme's daemons (bar, animated wallpaper, launcher, dunst, picom, app themes).
+# Uses the config generated in ~/.local/share/neon/active; switch themes with ./theme.
+DIR="$(dirname "$(readlink -f "$0")")"
+DATA="$HOME/.local/share/neon"; ACTIVE="$DATA/active"
+LOG="${XDG_CACHE_HOME:-$HOME/.cache}/neon"; mkdir -p "$LOG"
+
+kill_daemons() {
+    pkill -f "neon/wall/wallpaperd.py"
+    pkill -f "neon/launcher/launcherd.py$"
+    pkill -f "neon/apps/xsettingsd.py"
+    pkill -f "neon/desktop/desktopd.py"
+    pkill -f "input-ipc-server=.*neon-wall.sock"
+    command -v eww >/dev/null && timeout 3 eww -c "$ACTIVE/eww" kill >/dev/null 2>&1
+    pkill -x xembedsniproxy
+    sleep 0.3
+    pkill -9 -f "^mpv .*neon-wall.sock"   # one that lost its window can ignore the polite signal
+}
+
+restart_dunst() {  # restart_dunst [config]
+    pkill -x dunst; sleep 0.2
+    setsid -f dunst ${1:+-config "$1"} >"$LOG/dunst.log" 2>&1
+}
+
+wallpaper() {  # your own (see ./wallpaper) if there is one, else the rendered one
+    W="$DATA/wall/$THEME_ID"
+    PICK="$(cat "$DATA/wall/pick/$THEME_ID" 2>/dev/null)"
+    [ -n "$PICK" ] && [ -f "$DATA/wall/library/$PICK.mp4" ] && W="$DATA/wall/library/$PICK"
+    [ -f "$W.png" ] || python3 "$DIR/wall/render.py" "$THEME_ID" --still
+    feh --no-fehbg --bg-fill "$W.png"
+    [ -f "$W.mp4" ] && setsid -f python3 "$DIR/wall/wallpaperd.py" "$W.mp4" >"$LOG/wall.log" 2>&1
+}
+
+case "$1" in
+    start)
+        . "$ACTIVE/env" || exit 1
+        kill_daemons
+        "$DIR/picom-swap" neon   # before the video: restarting picom while mpv plays fullscreen can crash Xorg (modesetting driver)
+        wallpaper
+        if command -v eww >/dev/null; then   # bar (+ XEmbed→SNI bridge for nm-applet/blueman)
+            command -v xembedsniproxy >/dev/null && setsid -f xembedsniproxy >"$LOG/xembedsniproxy.log" 2>&1
+            eww -c "$ACTIVE/eww" daemon >"$LOG/eww.log" 2>&1
+            eww -c "$ACTIVE/eww" open bar
+            # dashboard + visualizer; started again if it ever crashes
+            setsid -f bash -c 'trap "" USR1; until python3 "$0"; do sleep 2; done' "$DIR/desktop/desktopd.py" >"$LOG/desktop.log" 2>&1
+        else
+            notify-send "neon" "eww is not installed, so there is no bar"
+        fi
+        setsid -f python3 "$DIR/launcher/launcherd.py" >"$LOG/launcher.log" 2>&1
+        restart_dunst "$ACTIVE/dunstrc"
+        "$DIR/apps/switch" on 2>"$LOG/apps.log"   # GTK4, Qt, KDE files; GTK3 goes through xsettingsd
+        setsid -f python3 "$DIR/apps/xsettingsd.py" Net/ThemeName="$GTK" Net/IconThemeName="$ICONS" >"$LOG/xsettings.log" 2>&1
+        ;;
+    wall)  # restart only the wallpaper
+        . "$ACTIVE/env" || exit 1
+        pkill -f "neon/wall/wallpaperd.py"; pkill -f "input-ipc-server=.*neon-wall.sock"; sleep 0.3
+        pkill -9 -f "^mpv .*neon-wall.sock"
+        wallpaper
+        ;;
+    kill) kill_daemons ;;
+    stop)  # back to classic: your own dunst, picom and app themes
+        kill_daemons
+        "$DIR/apps/switch" off
+        restart_dunst
+        "$DIR/picom-swap" classic
+        ;;
+    *) echo "usage: $0 start|stop|wall|kill"; exit 1 ;;
+esac

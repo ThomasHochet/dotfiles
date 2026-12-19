@@ -1,0 +1,47 @@
+#!/usr/bin/python3 -IS
+"""Client for launcherd, speaking rofi's command line. Exit 3 = not handled, use rofi."""
+import json, os, socket, sys
+
+KINDS = {"powermenu.rasi": "power", "power-profiles.rasi": "profile", "rofikeyhint.rasi": "keys"}
+VALUED = {"-modi", "-modes", "-show", "-lines", "-l", "-p", "-config", "-theme"}
+COLORS = {"-bc", "-bg", "-fg", "-hlfg", "-hlbg"}  # legacy flags, ignored by rofi too
+args, opt, i = sys.argv[1:], {}, 0
+while i < len(args):
+    a = args[i]
+    if a in VALUED and i + 1 < len(args):
+        opt[a] = args[i + 1]
+        i += 1
+    elif a in COLORS:
+        if i + 1 < len(args) and not args[i + 1].startswith("-"):
+            i += 1
+    elif a in ("-dmenu", "-i", "-show-icons"):
+        opt[a] = True
+    else:
+        sys.exit(3)  # an option we don't implement
+    i += 1
+req = {"prompt": opt.get("-p", ""), "kind": KINDS.get(os.path.basename(opt.get("-theme", "")), "")}
+if opt.get("-dmenu"):
+    req["mode"] = "dmenu"
+elif opt.get("-show") in ("drun", "window"):
+    req["mode"] = {"drun": "apps", "window": "windows"}[opt["-show"]]
+else:
+    sys.exit(3)
+s = socket.socket(socket.AF_UNIX)
+try:
+    s.connect(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "neon-launcher.sock"))
+except OSError:
+    sys.exit(3)  # daemon not running (stdin still untouched)
+if req["mode"] == "dmenu":
+    req["items"] = sys.stdin.buffer.read().decode(errors="replace").splitlines()
+s.sendall((json.dumps(req) + "\n").encode())
+buf = b""
+while not buf.endswith(b"\n"):
+    part = s.recv(65536)
+    if not part:
+        sys.exit(1)
+    buf += part
+sel = json.loads(buf)["sel"]
+if sel is None:
+    sys.exit(1)
+if req["mode"] == "dmenu":
+    print(sel)

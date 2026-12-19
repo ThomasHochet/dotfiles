@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# outline on|off — launcher-style HUD outline around every window (both neon themes)
+D="$(dirname "$(readlink -f "$0")")"; OFF="$HOME/.local/share/neon/outline.off"
+case "$1" in
+    on)  rm -f "$OFF" ;;
+    off) touch "$OFF" ;;
+    *) echo "usage: outline on|off"; exit 1 ;;
+esac
+cur="$(cat "$HOME/.local/share/neon/theme" 2>/dev/null)"
+[ -f "$D/palettes/$cur.json" ] || exit 0   # classic: applies next time
+python3 - "$D" "$cur" <<'PY'
+import sys; sys.path.insert(0, sys.argv[1])
+import palette
+src = open(f"{palette.HERE}/templates/picom.conf").read()
+open(f"{palette.ACTIVE}/picom.conf", "w").write(palette.render(src, palette.load(sys.argv[2])))
+PY
+"$D/picom-swap" neon force

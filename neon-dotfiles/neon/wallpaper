@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Your own GIFs, videos and images as wallpapers of the neon themes.
+  Drop files into the "Wallpapers/Neon" folder of your pictures: $mod+Shift+w picks up new ones. Or:
+  wallpaper add FILE... [--fit]   add to the collection and show it
+                                  (--fit: show all of it, with bars in the theme's background colour)
+  wallpaper next | prev           step through the rendered wallpaper and the collection ($mod+Shift+w)
+  wallpaper list | NAME           show the collection / pick one
+  wallpaper reset                 back to the rendered wallpaper
+  wallpaper remove NAME           delete it from the collection
+Files are converted to copies in ~/.local/share/neon/wall/library/; the originals are not changed.
+Each theme remembers its own choice.
+"""
+import argparse, fcntl, os, re, subprocess, sys
+
+import palette
+
+
+def screen():
+    out = subprocess.run(["xrandr", "--current"], capture_output=True, text=True).stdout
+    m = re.search(r" connected primary (\d+)x(\d+)", out) or re.search(r" connected (\d+)x(\d+)", out)
+    return (int(m[1]) & ~1, int(m[2]) & ~1) if m else (1920, 1080)
+
+
+def convert(src, base, theme, fit):
+    w, h = screen()
+    if fit:
+        bg = "0x%02x%02x%02x" % tuple(palette.rgb(palette.load(theme)["bg"]))
+        vf = f"scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color={bg}"
+    else:
+        vf = f"scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,crop={w}:{h}"
+    os.makedirs(os.path.dirname(base), exist_ok=True)
+    ff = ["ffmpeg", "-loglevel", "error", "-y"]
+    video, still = base + ".tmp.mp4", base + ".tmp.png"
+    subprocess.run([*ff, "-i", src, "-an", "-vf", vf + ",setsar=1", "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-tune", "animation",
+                    "-pix_fmt", "yuv420p", "-movflags", "+faststart", video], check=True)
+    subprocess.run([*ff, "-i", video, "-frames:v", "1", still], check=True)
+    os.replace(video, base + ".mp4")
+    os.replace(still, base + ".png")
+
+
+LIB = f"{palette.DATA}/wall/library"
+
+
+def names():
+    return sorted(f[:-4] for f in os.listdir(LIB) if f.endswith(".mp4") and not f.endswith(".tmp.mp4")) if os.path.isdir(LIB) else []
+
+
+def folder():
+    pics = subprocess.run(["xdg-user-dir", "PICTURES"], capture_output=True, text=True).stdout.strip()
+    path = os.path.join(pics or os.path.expanduser("~/Pictures"), "Wallpapers", "Neon")
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+def slug(path):
+    return re.sub(r"[^\w-]+", "-", os.path.splitext(os.path.basename(path))[0]).strip("-") or "wallpaper"
+
+
+def notify(text):
+    subprocess.run(["notify-send", "-t", "4000", "Wallpaper", text])
+
+
+def collect(theme):
+    """Convert files that are new in the folder; returns the name of the last one."""
+    seen_file, done = f"{palette.DATA}/wall/folder.seen", ""
+    seen = set(open(seen_file).read().splitlines()) if os.path.exists(seen_file) else set()
+    new = []
+    for f in sorted(os.listdir(folder())):
+        path = os.path.join(folder(), f)
+        if os.path.isfile(path) and f.lower().endswith((".mp4", ".mkv", ".webm", ".mov", ".avi", ".gif", ".png", ".jpg", ".jpeg", ".webp")):
+            st = os.stat(path)
+            if (key := f"{st.st_mtime_ns} {st.st_size} {f}") not in seen:
+                new.append((path, key))
+    if new:
+        notify(f"Preparing {len(new)} new wallpaper{'s' if len(new) > 1 else ''}…")
+    for path, key in new:
+        try:
+            convert(path, f"{LIB}/{slug(path)}", theme, False)
+            done = slug(path)
+        except subprocess.CalledProcessError:
+            notify(f"Could not read {os.path.basename(path)}")
+        with open(seen_file, "a") as f:
+            f.write(key + "\n")
+    return done
+
+
+def pick(theme, name):
+    path = f"{palette.DATA}/wall/pick/{theme}"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(name + "\n")
+    subprocess.run([f"{palette.HERE}/neon", "wall"])
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command")
+    ap.add_argument("args", nargs="*")
+    ap.add_argument("--fit", action="store_true")
+    a = ap.parse_args()
+    theme, have = palette.current(), names()
+    if a.command == "list":
+        now = palette.picked(theme)
+        for n in ["", *have]:
+            print(("* " if n == now else "  ") + (n or "(rendered)"))
+        return
+    if theme not in palette.ids():
+        sys.exit("this works in the neon themes; classic keeps its own wallpaper")
+    lock = open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "neon-wallpaper.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return  # key held down: one change at a time
+    os.set_inheritable(lock.fileno(), False)
+    if a.command == "add":
+        if not a.args:
+            sys.exit("add what? wallpaper add FILE...")
+        done = ""
+        for f in a.args:
+            name = slug(f)
+            if not os.path.isfile(f):
+                print(f"no such file: {f}", file=sys.stderr)
+                continue
+            try:
+                convert(os.path.abspath(f), f"{LIB}/{name}", theme, a.fit)
+                done = name
+                print("added", name)
+            except subprocess.CalledProcessError:
+                print(f"ffmpeg could not convert {f}", file=sys.stderr)
+        if not done:
+            sys.exit(1)
+        pick(theme, done)
+    elif a.command in ("next", "prev"):
+        if fresh := collect(theme):
+            pick(theme, fresh)
+            return
+        ring = ["", *have]
+        if len(ring) == 1:
+            subprocess.run(["notify-send", "-t", "4000", "Wallpaper", f"Only one so far. Put yours in {folder()}"])
+            return
+        pick(theme, ring[(ring.index(palette.picked(theme)) + (1 if a.command == "next" else -1)) % len(ring)])
+    elif a.command == "reset":
+        pick(theme, "")
+    elif a.command == "remove" and a.args and a.args[0] in have:
+        shown = palette.picked(theme) == a.args[0]
+        for ext in ("mp4", "png"):
+            if os.path.exists(f"{LIB}/{a.args[0]}.{ext}"):
+                os.unlink(f"{LIB}/{a.args[0]}.{ext}")
+        if shown:
+            pick(theme, "")
+    elif a.command in have:
+        pick(theme, a.command)
+    else:
+        sys.exit(f"unknown command or wallpaper: {' '.join([a.command, *a.args])} (see wallpaper --help)")
+
+
+if __name__ == "__main__":
+    main()

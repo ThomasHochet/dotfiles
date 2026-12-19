@@ -1,0 +1,59 @@
+# 電脳 dunst — template, colours come from the palette
+[global]
+    origin = top-right
+    offset = (28, 150)
+    width = (340, 520)
+    height = (0, 260)
+    notification_limit = 5
+    corner_radius = 2
+    gap_size = 10
+    padding = 14
+    horizontal_padding = 18
+    text_icon_padding = 14
+    frame_width = 1
+    separator_color = frame
+    progress_bar = true
+    progress_bar_height = 4
+    progress_bar_frame_width = 0
+    progress_bar_min_width = 150
+    progress_bar_max_width = 480
+    progress_bar_corner_radius = 0
+    highlight = "{{primary}}"
+    font = JetBrainsMono Nerd Font 10
+    line_height = 3
+    markup = full
+    alignment = left
+    vertical_alignment = center
+    show_age_threshold = 60
+    word_wrap = yes
+    ellipsize = end
+    icon_position = left
+    min_icon_size = 32
+    max_icon_size = 56
+    background = "{{hud|hexa eb}}"
+    transparency = 0
+    mouse_left_click = do_action, close_current
+    mouse_middle_click = close_all
+    mouse_right_click = close_current
+
+[urgency_low]
+    background = "{{hud|hexa eb}}"
+    foreground = "{{dim}}"
+    frame_color = "{{second}}"
+    timeout = 4
+    format = "<span size='small' weight='bold' foreground='{{second}}'>◢ 情報 // %a</span>\n<span weight='bold' foreground='{{bright}}'>%s</span>\n%b"
+
+[urgency_normal]
+    background = "{{hud|hexa eb}}"
+    foreground = "{{fg}}"
+    frame_color = "{{primary}}"
+    timeout = 6
+    format = "<span size='small' weight='bold' foreground='{{label}}'>◢ 通知 // %a</span>\n<span weight='bold' foreground='{{bright}}'>%s</span>\n%b"
+
+[urgency_critical]
+    background = "{{crit_bg|hexa f0}}"
+    foreground = "{{danger_fg}}"
+    frame_color = "{{red}}"
+    highlight = "{{red}}"
+    timeout = 0
+    format = "<span size='small' weight='bold' foreground='{{red}}'>⚠ 警告 // %a</span>\n<span weight='bold' foreground='{{bright}}'>%s</span>\n%b"

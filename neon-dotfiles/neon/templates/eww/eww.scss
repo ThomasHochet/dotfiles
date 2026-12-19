@@ -1,0 +1,122 @@
+// 電脳 neonbar — template, rendered by ../../build.py; colours come from ../../palettes
+$cyan: {{primary}}; $magenta: {{accent}}; $violet: {{second}}; $amber: {{amber}}; $red: {{red}}; $tag: {{label}}; $bright: {{bright}};
+$fg: {{fg}}; $dim: {{dim}}; $panel: {{hud|rgba 0.88}};
+
+* { all: unset; font-family: "JetBrainsMono Nerd Font", "Noto Sans CJK JP"; font-size: 10.5pt; color: $fg; }
+window { background: transparent; }
+.bar { padding: 0 10px 7px 10px; }
+
+@mixin panel($accent: $cyan) {
+  background-color: $panel;
+  border: 1px solid {{hud_edge}};
+  border-left: 2px solid $accent;
+  border-radius: 2px;
+  margin: 0 4px;
+  box-shadow: 0 0 10px {{glow|rgba 0.08}}, inset 0 -1px {{accent|rgba 0.25}};
+}
+.pill { @include panel; }
+.chip.logo, .chip.clock { @include panel($magenta); padding: 0 14px; }
+.chip.power { @include panel($red); }
+
+// modules
+.chip { padding: 0 11px; }
+.chip .tag { font-family: "Noto Sans CJK JP", "JetBrainsMono Nerd Font"; font-size: 9pt; font-weight: bold; color: $tag; }
+.chip .val { color: $bright; font-weight: bold; }
+.chip.hover { background-image: linear-gradient(to top, {{glow|rgba 0.10}}, transparent 70%); }
+.chip.hover .tag { color: $cyan; text-shadow: 1px 0 {{accent|rgba 0.9}}, -1px 0 {{glow|rgba 0.6}}; }
+.chip.hover .val { color: $bright; text-shadow: 0 0 6px {{glow|rgba 0.8}}; }
+
+// glitch burst on hover
+@keyframes glitch {
+  0%   { text-shadow:  3px 0 $magenta, -3px 0 $cyan; }
+  12%  { text-shadow: -4px 1px $magenta, 4px -1px $cyan; }
+  25%  { text-shadow:  2px -1px $magenta, -1px 1px $cyan; }
+  37%  { text-shadow: -1px 0 $magenta, 5px 0 $cyan; }
+  50%  { text-shadow:  5px 1px $magenta, -2px -1px $cyan; }
+  62%  { text-shadow: -3px 0 $magenta, 2px 0 $cyan; }
+  75%  { text-shadow:  1px 1px $magenta, -4px 0 $cyan; }
+  100% { text-shadow:  1px 0 {{accent|rgba 0.9}}, -1px 0 {{glow|rgba 0.6}}; }
+}
+@keyframes jitter {
+  0% { padding-left: 11px; padding-right: 11px; }  20% { padding-left: 14px; padding-right: 8px; }
+  40% { padding-left: 9px; padding-right: 13px; }  60% { padding-left: 13px; padding-right: 9px; }
+  80% { padding-left: 10px; padding-right: 12px; } 100% { padding-left: 11px; padding-right: 11px; }
+}
+.chip.glitch { animation: jitter 220ms linear 1; }
+.chip.glitch .tag, .chip.glitch .val { animation: glitch 340ms linear 1; }
+
+// logo
+.chip.logo .tag { font-size: 10.5pt; color: $cyan; }
+
+// workspaces
+.workspaces { padding: 0 3px; }
+.chip.ws { padding: 0 10px; border-bottom: 2px solid transparent; }
+.chip.ws .tag { font-size: 10pt; color: $dim; font-weight: normal; }
+.chip.ws.hover .tag { color: $bright; }
+.chip.ws.focused { background-image: linear-gradient(to top, {{glow|rgba 0.22}}, transparent); border-bottom: 2px solid $cyan; }
+.chip.ws.focused .tag { color: $cyan; font-weight: bold; text-shadow: 0 0 6px {{glow|rgba 0.7}}; }
+.chip.ws.visible .tag { color: $violet; }
+@keyframes alarm { 0% { background-color: {{accent|rgba 0.45}}; } 50% { background-color: {{accent|rgba 0.05}}; } 100% { background-color: {{accent|rgba 0.45}}; } }
+.chip.ws.urgent { animation: alarm 1s linear infinite; border-bottom: 2px solid $magenta; }
+.chip.ws.urgent .tag { color: $bright; }
+
+.title { color: $dim; font-size: 9.5pt; padding: 0 12px; }
+
+// states
+.chip.warn .val { color: $amber; }
+.chip.crit .val { color: $red; }
+@keyframes critpulse { 0% { color: $red; } 50% { color: {{red|rgba 0.35}}; } 100% { color: $red; } }
+.chip.crit .tag { animation: critpulse 1.2s linear infinite; }
+.chip.charging .tag { color: $cyan; }
+.chip.muted .tag, .chip.muted .val { color: $dim; }
+
+// clock
+.chip.clock .tag { color: $dim; font-weight: normal; }
+.chip.clock .val { font-size: 12pt; color: $cyan; }
+
+// power
+.chip.power .tag { color: $red; }
+.chip.power.hover { background-image: linear-gradient(to top, {{red|rgba 0.25}}, transparent); }
+
+// tray
+.traypill { padding: 0 10px; background-color: {{tray_bg}}; }
+
+// volume slider (revealed on hover)
+.volslider { margin-left: 4px; }
+.volslider trough { min-height: 4px; min-width: 110px; background-color: {{dim|rgba 0.35}}; }
+.volslider highlight { background-color: $cyan; box-shadow: 0 0 6px $cyan; }
+.volslider slider { min-width: 4px; min-height: 14px; margin: -5px 0; background-color: $magenta; }
+
+// calendar popup
+.popup { @include panel($magenta); padding: 14px 18px; background-color: {{hud|rgba 0.94}}; }
+.popup-title { color: $tag; font-weight: bold; font-size: 9pt; margin-bottom: 8px; }
+.cal { font-size: 10pt; padding: 2px; }
+.cal:selected { background-color: {{glow|rgba 0.25}}; color: $bright; }
+.cal.header { color: $cyan; font-weight: bold; }
+.cal.button { color: $magenta; }
+.cal:indeterminate { color: $dim; }
+.cal.highlight { color: $magenta; font-weight: bold; }
+
+// ───── dashboard
+.card { @include panel; margin: 0; padding: 14px 18px; }
+.card.main { border-left-color: $magenta; }
+.card.media { border-left-color: $violet; }
+.dash .tag { font-family: "Noto Sans CJK JP", "JetBrainsMono Nerd Font"; font-size: 9pt; font-weight: bold; color: $tag; }
+.dash .hov, .dash .hov .tag { color: $cyan; text-shadow: 1px 0 {{accent|rgba 0.9}}, -1px 0 {{glow|rgba 0.6}}; }
+.dash .big { font-size: 34pt; font-weight: bold; color: $cyan; text-shadow: 2px 0 {{accent|rgba 0.55}}, -2px 0 {{glow|rgba 0.35}}; }
+.dash .date { font-size: 13pt; color: $bright; }
+.dash .sub { font-size: 8.5pt; color: $dim; }
+.dash .val, .dash .song { color: $bright; font-weight: bold; }
+.dash .ring { color: $cyan; }
+.dash .ring.back { color: {{dim|rgba 0.28}}; }
+.dash .gauge .num { font-size: 12pt; font-weight: bold; color: $bright; }
+.dash .gauge.hot .ring { color: $magenta; }
+.dash .gauge.hot .ring.back { color: {{dim|rgba 0.28}}; }
+.dash .pos trough { min-height: 3px; background-color: {{dim|rgba 0.3}}; }
+.dash .pos progress { min-height: 3px; background-color: $magenta; }
+.dash .keys button { font-size: 16pt; color: $fg; padding: 0 12px; }
+.dash .keys button:hover { color: $cyan; text-shadow: 0 0 6px {{glow|rgba 0.8}}; }
+.dash .act { padding: 4px 0; border-bottom: 2px solid transparent; }
+.dash .act .icon { font-size: 17pt; color: $bright; }
+.dash .act.hov { border-bottom: 2px solid $cyan; background-image: linear-gradient(to top, {{glow|rgba 0.16}}, transparent); }
+.dash .act.hov .icon { color: $cyan; }

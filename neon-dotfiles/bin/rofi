@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Theme-aware rofi wrapper. Classic theme: passes everything through untouched.
+# Neon themes: hands the call to the neon launcher; if that isn't running or doesn't
+# support an option, uses real rofi with any -config/-theme X.rasi swapped for the
+# generated twin in ~/.local/share/neon/active/rofi.
+REAL=/usr/bin/rofi
+NEON="$HOME/.local/share/neon/active/rofi"
+cur="$(cat "$HOME/.local/share/neon/theme" 2>/dev/null)"
+if [[ -z "$cur" || "$cur" == classic ]]; then
+    exec "$REAL" "$@"
+fi
+"$HOME/.config/i3/neon/launcher/menu" "$@"; rc=$?
+(( rc < 3 )) && exit $rc   # 3 = not handled (126/127 = client missing)
+args=(); next=""; themed=0
+for a in "$@"; do
+    if [[ -n "$next" ]]; then
+        twin="$NEON/$(basename "${a/#\~/$HOME}")"
+        [[ -f "$twin" ]] && a="$twin" && themed=1
+        next=""
+    elif [[ "$a" == "-config" || "$a" == "-theme" ]]; then
+        next=1
+    fi
+    args+=("$a")
+done
+# plain `rofi -show x` with no theme given → use the launcher look
+(( themed )) || args+=(-theme "$NEON/rofidmenu.rasi")
+exec "$REAL" "${args[@]}"

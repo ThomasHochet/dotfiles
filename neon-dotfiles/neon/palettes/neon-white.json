@@ -1,0 +1,35 @@
+{
+  "name": "Neon White", "kanji": "白昼", "about": "daylight, black + hot pink", "order": 2, "scheme": "light",
+  "icons": "Tela-circle-pink",
+
+  "bg": "#fbf8fa", "view": "#ffffff", "panel": "#f3edf1", "raised": "#e9e0e6", "line": "#d8c9d2", "deep": "#b9aab3",
+  "fg": "#b8005c", "bright": "#0d0a10", "dim": "#8a7080",
+  "primary": "#0d0a10", "accent": "#ff1f8f", "glow": "#ff1f8f", "label": "#e6007a", "second": "#c4147a",
+  "amber": "#d95f00", "red": "#e00030", "green": "#008a4e", "danger_fg": "#5c0014",
+
+  "hud": "#ffffff", "hud_alt": "#f7eef3", "hud_edge": "rgba(13, 10, 16, 0.45)", "tray_bg": "#0d0a10", "tray_fg": "#ffffff", "crit_bg": "#ffe3ea",
+  "scrim": [1.0, 0.97, 0.985, 0.55], "scan": 0.045, "ghost": ["#ff1f8f", "#ffb0d6"],
+
+  "idle_outline": "#c9b8c2", "idle_corner": "#ff8cc4", "idle_border": "#d8c9d2", "idle_border2": "#c9b8c2",
+  "idle_shadow": "#c9a5b8", "dim_amount": 0.035, "dim_tint": "vec3(1.0, 0.97, 0.99)",
+  "static": ["#ffffff", "#ff1f8f"],
+
+  "wall": {
+    "title": "白昼電脳", "title_color": "#ff1f8f", "ring_text": "#e6007a",
+    "caption": ["DAYLIGHT", "SECTOR 00", "LAYER 白", "", "第零区画", "白昼接続"],
+    "white": "#0d0a10", "dim": "#8a7080", "amber": "#0d0a10", "second": "#ff7dbb",
+    "sky": [[255, 255, 255], [255, 226, 240]], "floor": [255, 249, 252], "haze": [[0, -40, -18], [0, -125, -62]],
+    "star": [[255, 170, 208], [200, 180, 192]],
+    "city": [[240, 186, 212], [20, 15, 24]], "city_off": [20, 15, 24],
+    "lights": ["#ff1f8f", "#ff1f8f", "#ffffff", "#ffb0d6", "#ffffff"],
+    "dust": ["#ff1f8f", "#ff1f8f", "#ff7dbb", "#0d0a10", "#c9b8c2"],
+    "band": [255, 255, 255], "scan": 0.975, "vignette": 0.12,
+    "halo": "#ffffff", "halo_strength": 0.6,
+    "girl": {
+      "skin": "#fffafa", "skin_shade": "#cdbfc8", "blush": "#f5a9c6", "mouth": "#e0709c", "hair": "#0d070b",
+      "hair_light": "#e9d6df", "hair_line": "#0d070b", "flyaway": "#0d070b", "line": "#0d070b", "eye": "#ff1f8f",
+      "eye_light": "#ffd3e6", "eye_dark": "#1c060f", "eye_white": "#ffffff", "coat": "#0d0a10", "coat_line": "#8c7382",
+      "accent": "#ff1f8f", "metal": "#d9c9d1", "rim": "#0d070b"
+    }
+  }
+}

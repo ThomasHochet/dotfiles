@@ -1,0 +1,14 @@
+/* neon twin of ~/.config/rofi/rofidmenu.rasi (app launcher + window switcher) */
+configuration {
+    show-icons:          true;
+    icon-theme:          "{{icons}}";
+    display-drun:        "起動";
+    display-window:      "窓";
+    display-run:         "実行";
+    drun-display-format: "{name}";
+    scroll-method:       0;
+    disable-history:     false;
+}
+@import "base.rasi"
+window   { width: 900px; }
+listview { lines: 8; columns: 3; }

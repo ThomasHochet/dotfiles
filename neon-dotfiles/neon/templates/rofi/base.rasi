@@ -1,0 +1,59 @@
+/* 電脳 neon — shared rofi base (colors + elements) */
+* {
+    cyan:     {{primary}};
+    magenta:  {{accent}};
+    violet:   {{second}};
+    amber:    {{amber}};
+    fg:       {{fg}};
+    bright:   {{bright}};
+    dim:      {{dim}};
+    bg:       {{hud|rgba 92%}};
+    bg-alt:   {{hud_alt|rgba 80%}};
+    sel:      {{glow|rgba 16%}};
+
+    background-color: transparent;
+    text-color:       @fg;
+    font:             "JetBrainsMono Nerd Font 12";
+}
+window {
+    background-color: @bg;
+    border:           1px 1px 1px 3px;
+    border-color:     @cyan;
+    border-radius:    2px;
+    padding:          0;
+}
+mainbox { spacing: 0; padding: 0; }
+inputbar {
+    children:         [ prompt, textbox-sep, entry, num-filtered-rows ];
+    padding:          16px 20px;
+    spacing:          10px;
+    background-color: @bg-alt;
+    border:           0 0 1px 0;
+    border-color:     {{accent|rgba 60%}};
+}
+prompt     { text-color: @magenta; font: "Noto Sans CJK JP Bold 12"; }
+textbox-sep { expand: false; str: "//"; text-color: @dim; }
+entry      { text-color: @bright; placeholder: "検索 // search"; placeholder-color: @dim; cursor: text; }
+num-filtered-rows { text-color: @dim; }
+message    { padding: 10px 20px; border: 0 0 1px 0; border-color: {{glow|rgba 25%}}; }
+textbox    { text-color: @fg; }
+listview   { padding: 12px; spacing: 6px; scrollbar: false; fixed-height: false; }
+element {
+    padding:          10px 14px;
+    spacing:          12px;
+    border:           0 0 0 2px;
+    border-color:     transparent;
+    border-radius:    0;
+}
+element normal.normal, element alternate.normal { background-color: transparent; text-color: @fg; }
+element normal.urgent, element alternate.urgent { text-color: @magenta; }
+element normal.active, element alternate.active { text-color: @cyan; }
+element selected.normal {
+    background-image: linear-gradient(to right, {{glow|rgba 28%}}, {{glow|rgba 0%}});
+    border-color:     @magenta;
+    text-color:       @bright;
+}
+element selected.urgent { background-color: {{accent|rgba 30%}}; border-color: @magenta; text-color: @bright; }
+element selected.active { background-color: @sel; border-color: @cyan; text-color: @cyan; }
+element-icon { size: 32px; background-color: transparent; }
+element-text { background-color: transparent; text-color: inherit; vertical-align: 0.5; highlight: bold {{primary}}; }

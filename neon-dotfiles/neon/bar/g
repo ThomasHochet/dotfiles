@@ -1,0 +1,4 @@
+#!/bin/sh
+# send a hover event to the glitch engine:  g enter|leave <id> <text>
+f="${XDG_RUNTIME_DIR:-/tmp}/neon-glitch.fifo"
+[ -p "$f" ] && printf '%s\n' "$*" > "$f"

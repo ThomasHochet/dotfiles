@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# toggle dashboard|visualizer [on|off]   show or hide it on empty workspaces (remembered)
+D="$HOME/.local/share/neon"
+case "$1" in dashboard|visualizer) ;; *) echo "usage: $0 dashboard|visualizer [on|off]"; exit 1 ;; esac
+F="$D/$1.off"
+case "$2" in on) rm -f "$F" ;; off) touch "$F" ;; *) if [ -e "$F" ]; then rm -f "$F"; else touch "$F"; fi ;; esac
+pkill -USR1 -f "neon/desktop/desktopd.py"
+[ -e "$F" ] && echo "$1 off" || echo "$1 on"

@@ -1,0 +1,7 @@
+/* neon twin of power-profiles.rasi */
+configuration { show-icons: false; }
+@import "base.rasi"
+window   { width: 330px; location: south east; anchor: south east; x-offset: -20px; y-offset: -60px; }
+inputbar { children: [ prompt ]; padding: 12px 16px; }
+listview { lines: 4; columns: 1; padding: 8px; }
+element  { padding: 8px 12px; }
