@@ -1,0 +1,50 @@
+#!/bin/bash
+# sudo ./setup install|try|on|off|remove|status
+#   install  put the files in place; your login screen stays as it is
+#   try      use the neon login until the next restart of the computer
+#   on       use it from now on          off     back to your normal login screen
+#   remove   delete everything this ever installed
+# It never edits LightDM's configuration, passwords, GRUB or the boot: it adds one file that LightDM reads
+# before its own, and that file starts ./run, which shows slick-greeter whenever something is wrong.
+set -eu; umask 022
+SRC="$(dirname "$(readlink -f "$0")")"
+LIB=/usr/local/lib/neon-login; DATA=/var/lib/neon-login; ENTRY=/usr/local/share/xgreeters/lightdm-slick-greeter.desktop
+say() { printf '%s\n' "$*"; }
+[ "${1:-}" = status ] || [ "$(id -u)" = 0 ] || { say "run it with sudo:  sudo $0 ${1:-install}"; exit 1; }
+
+state() {
+    if [ ! -e "$ENTRY" ]; then say "not installed: your normal login screen is used"
+    elif [ -e "$LIB/enabled" ]; then say "on: the neon login is used"
+    elif [ -e /run/neon-login.try ]; then say "trying: the neon login is used until the next restart"
+    else say "installed, but off: your normal login screen is used"; fi
+}
+need_installed() { [ -x "$LIB/run" ] && [ -e "$ENTRY" ] || { say "install it first:  sudo $0 install"; exit 1; }; }
+
+case "${1:-}" in
+install)
+    OWNER="${SUDO_USER:-}"; [ -n "$OWNER" ] && [ "$OWNER" != root ] || { say "run it with sudo from your own account"; exit 1; }
+    for c in lightdm slick-greeter mpv python3; do command -v $c >/dev/null || { say "missing: $c"; exit 1; }; done
+    [ -f /usr/share/xgreeters/lightdm-slick-greeter.desktop ] || { say "lightdm-slick-greeter is missing: there would be nothing to fall back to"; exit 1; }
+    python3 -I -c 'import gi, Xlib.display
+for n, v in (("Gdk", "3.0"), ("Gtk", "3.0"), ("GdkX11", "3.0"), ("LightDM", "1")): gi.require_version(n, v)
+from gi.repository import Gdk, GdkX11, Gtk, LightDM' 2>/dev/null || { say "missing: python-gobject, gtk3, python-xlib or lightdm's library"; exit 1; }
+    [ ! -e "$ENTRY" ] || grep -q "$LIB/run" "$ENTRY" || { say "$ENTRY exists and is not mine: stopping"; exit 1; }
+    # the program belongs to root: nothing in your account can change what sees your password
+    install -d -o root -g root -m 755 "$LIB" /usr/local/share/xgreeters
+    install -o root -g root -m 755 "$SRC/run" "$LIB/run"
+    install -o root -g root -m 644 "$SRC/greeter.py" "$SRC/screen.lua" "$SRC/glitch.glsl" "$SRC/../palettes/neon.json" "$LIB/"
+    # only the wallpaper, its colours and the video position live here
+    install -d -o "$OWNER" -g lightdm -m 2770 "$DATA"
+    printf '[Desktop Entry]\nName=Neon login\nComment=Falls back to slick-greeter\nExec=sh -c "if [ -r %s/run ] && [ -x %s/run ]; then exec %s/run; else exec slick-greeter; fi"\nType=Application\n' "$LIB" "$LIB" "$LIB" > "$ENTRY.new"
+    mv -f "$ENTRY.new" "$ENTRY"
+    runuser -u "$OWNER" -- env HOME="$(getent passwd "$OWNER" | cut -d: -f6)" "$SRC/../neon" login || say "(the wallpaper could not be copied yet; it is at the next login)"
+    say "installed. $(state)" ;;
+try) need_installed; rm -rf /run/lightdm/neon-login; : > /run/neon-login.try; state ;;
+on) need_installed; rm -rf /run/lightdm/neon-login; : > "$LIB/enabled"; state ;;
+off) rm -f "$LIB/enabled" /run/neon-login.try; state ;;
+remove)
+    rm -f "$ENTRY" /run/neon-login.try; rm -rf "$LIB" "$DATA" /run/lightdm/neon-login; rm -f /var/lib/lightdm/neon-login.user
+    state ;;
+status) state ;;
+*) sed -n '2,6s/^# //p' "$0"; exit 1 ;;
+esac

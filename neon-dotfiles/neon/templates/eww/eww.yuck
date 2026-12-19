@@ -11,6 +11,8 @@
 (deflisten glitch :initial '{"hov":"","txt":"","burst":false}' "python3 {{root}}/bar/glitch.py")
 (deflisten i3     :initial '{"ws":[],"title":""}'          "python3 {{root}}/bar/i3.py")
 (deflisten vol    :initial '{"vol":0,"muted":false}'       "{{root}}/bar/volume.sh")
+(deflisten osd   :initial '{"kind":"volume","off":false,"txt":"","val":"","on":"","rest":"","glitch":false}' "python3 {{root}}/bar/osd.py")
+(deflisten kbd    :initial '{"cur":""}'                    "{{root}}/bar/layout.py listen")
 (defpoll clock :interval "1s" :initial '{"hm":"","jp":"","en":""}' "{{root}}/bar/clock.sh")
 (defpoll ppd   :interval "5s" :initial "balanced" "powerprofilesctl get")
 
@@ -71,6 +73,10 @@
 
 (defwidget controls []
   (box :class "pill" :space-evenly false
+    (chip :id "kbd" :jp "配列" :en "KEYS" :val {kbd.cur}
+          :onclick "${S}/layout.py next &"
+          :onrightclick "${S}/layout.py prev &"
+          :onscroll "[ {} = up ] && ${S}/layout.py prev || ${S}/layout.py next")
     (chip :id "vol" :jp {vol.muted ? "消音" : "音量"} :en {vol.muted ? "MUTE" : "VOL"}
           :val "${vol.vol}%" :cls {vol.muted ? "muted" : ""}
           :onclick "pavucontrol &"
@@ -99,6 +105,7 @@
 (defwidget bar []
   (box :class "bar" :space-evenly false
     (box :hexpand true :halign "start" (left))
+    (label :visible false :text {osd.kind})   ; eww only runs a listener that an open window uses
     (right)))
 
 (defwindow bar
@@ -142,6 +149,20 @@
   :stacking "fg"
   :wm-ignore true
   (calendar-popup))
+
+;; ───────────── volume and brightness pop-up, driven by ../../bar/osd.py ─────────────
+(defwindow osd
+  :monitor 0
+  :geometry (geometry :x "0px" :y "-120px" :width "420px" :anchor "bottom center")
+  :stacking "fg"
+  :wm-ignore true
+  (box :class "meter ${osd.kind} ${osd.off ? 'off' : ''} ${osd.glitch ? 'glitch' : ''}" :orientation "v" :space-evenly false :spacing 6
+    (box :space-evenly false
+      (label :class "tag" :text {osd.txt})
+      (label :class "val" :hexpand true :halign "end" :text {osd.val}))
+    (box :space-evenly false :halign "center"
+      (label :class "cells on" :text {osd.on})
+      (label :class "cells" :text {osd.rest}))))
 
 ;; ───────────── dashboard: opened on empty workspaces by ../../desktop/desktopd.py ─────────────
 (defvar D "{{root}}/desktop")

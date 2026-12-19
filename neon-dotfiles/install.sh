@@ -14,7 +14,7 @@ link() {  # link SOURCE TARGET
 
 echo "== dependencies"
 missing=()
-for c in i3 i3-msg eww picom mpv feh dunst rofi kvantummanager qt6ct python3 ffmpeg gresource fc-match xrandr pactl powerprofilesctl; do
+for c in i3 i3-msg eww picom mpv feh dunst rofi kvantummanager qt6ct python3 ffmpeg gresource fc-match xrandr pactl powerprofilesctl brightnessctl xsecurelock; do
     command -v "$c" >/dev/null || missing+=("$c")
 done
 for m in gi cairo i3ipc Xlib numpy PIL; do python3 -c "import $m" 2>/dev/null || missing+=("python:$m"); done

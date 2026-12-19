@@ -1,0 +1,12 @@
+#!/bin/sh
+# xsecurelock saver module: the picture. Decoration only; if it dies the screen stays locked and it is started again.
+DIR="$(dirname "$(readlink -f "$0")")"
+DATA="$HOME/.local/share/neon"
+T="$(cat "$DATA/theme" 2>/dev/null)"; [ -f "$DIR/../palettes/$T.json" ] || T=neon
+V="${NEON_LOCK_VIDEO:-$DATA/wall/$T.mp4}"; [ -f "$V" ] || V="$DATA/wall/$T.png"
+[ -f "$V" ] || V="av://lavfi:color=c=black:s=1280x800:r=30"
+exec mpv --no-config --wid="$XSCREENSAVER_WINDOW" --loop-file=inf --image-display-duration=inf --no-audio --no-osc --osd-level=0 \
+    --load-scripts=no --no-input-default-bindings --input-vo-keyboard=no --no-input-cursor --cursor-autohide=no --no-terminal \
+    --stop-screensaver=no --vo=gpu --gpu-context=x11egl --hwdec=vaapi --gpu-hwdec-interop=vaapi --gpu-shader-cache-dir="${XDG_CACHE_HOME:-$HOME/.cache}/neon/shaders" --panscan=1.0 --osd-fonts-dir=/dev/null \
+    --glsl-shaders="$DIR/glitch.glsl" --script="$DIR/screen.lua" --script-opts="neon-palette=$DIR/../palettes/$T.json" --start="${NEON_LOCK_START:-0}" \
+    --input-ipc-server="${XDG_RUNTIME_DIR:-/tmp}/neon-lock.sock" ${NEON_LOCK_MPV:-} "$V"

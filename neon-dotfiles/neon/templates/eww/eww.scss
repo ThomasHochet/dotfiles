@@ -106,6 +106,18 @@ window { background: transparent; }
 .cal-day.out { color: {{dim|rgba 0.45}}; }
 .cal-day.today { color: $bright; font-weight: bold; background-color: {{accent|rgba 0.28}}; border-bottom: 2px solid $magenta; text-shadow: 0 0 6px {{accent|rgba 0.8}}; }
 
+// ───── volume and brightness pop-up
+.meter { @include panel; padding: 12px 20px 14px 20px; background-color: {{hud|rgba 0.94}}; }
+.meter.bright { border-left-color: $amber; }
+.meter.mic, .meter.off { border-left-color: $magenta; }
+.meter .tag { font-family: "Noto Sans CJK JP", "JetBrainsMono Nerd Font"; font-size: 10.5pt; font-weight: bold; color: $tag; min-height: 26px; }
+.meter .val { font-size: 14pt; font-weight: bold; color: $bright; }
+.meter .cells { font-size: 8pt; color: {{dim|rgba 0.45}}; }
+.meter .cells.on { color: $cyan; text-shadow: 0 0 7px {{glow|rgba 0.7}}; }
+.meter.bright .cells.on { color: $amber; text-shadow: 0 0 7px {{amber|rgba 0.7}}; }
+.meter.off .val { color: $dim; }
+.meter.glitch .tag, .meter.glitch .val { animation: glitch 340ms linear 1; }
+
 // ───── dashboard
 .card { @include panel; margin: 0; padding: 14px 18px; }
 .card.main { border-left-color: $magenta; }

@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""lock [--test [SECONDS]]
+Neon lock screen: xsecurelock does the locking, ./saver_neon the picture, ./auth_neon the password prompt.
+In classic, or without xsecurelock, your own ~/.config/i3/scripts/blur-lock (or i3lock) is used.
+--test unlocks by itself after SECONDS (default 30), to try it safely."""
+import json, os, shutil, signal, socket, subprocess, sys, threading
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+sys.dont_write_bytecode = True
+import palette
+
+KEYS = os.path.join(HERE, "..", "bar", "keys")
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+WALL = os.path.join(RUN, "neon-wall.sock")
+POS = os.path.join(RUN, "neon-lock.pos")  # screen.lua leaves the video position here
+
+
+def wall(*command):
+    """Talk to the wallpaper player; None when it isn't running."""
+    try:
+        with socket.socket(socket.AF_UNIX) as s:
+            s.settimeout(1)
+            s.connect(WALL)
+            s.sendall(json.dumps({"command": command}).encode() + b"\n")
+            return json.loads(s.makefile().readline()).get("data")
+    except (OSError, ValueError):
+        return None
+
+
+def plain():
+    own = os.path.expanduser("~/.config/i3/scripts/blur-lock")
+    return subprocess.call([own]) if os.access(own, os.X_OK) else subprocess.call(["i3lock", "-c", "07080f"])
+
+
+def main():
+    args = sys.argv[1:]
+    if args and args[0] != "--test":
+        sys.exit(__doc__)
+    if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "xsecurelock"], stdout=subprocess.DEVNULL).returncode == 0:
+        return  # already locked
+    if palette.current() not in palette.ids() or not shutil.which("xsecurelock"):
+        if args:
+            sys.exit("the neon lock needs a neon theme and xsecurelock:  sudo pacman -S xsecurelock")
+        sys.exit(plain())
+    env = dict(os.environ,
+               XSECURELOCK_SAVER=f"{HERE}/saver_neon", XSECURELOCK_AUTH=f"{HERE}/auth_neon",
+               XSECURELOCK_DISCARD_FIRST_KEYPRESS="0",     # just start typing
+               XSECURELOCK_COMPOSITE_OBSCURER="0",         # what its manual asks for with picom
+               XSECURELOCK_SAVER_DELAY_MS=os.environ.get("NEON_LOCK_DELAY", "350"),           # no black flash while the picture loads
+               XSECURELOCK_BLANK_TIMEOUT=os.environ.get("NEON_LOCK_BLANK", "300"), XSECURELOCK_SINGLE_AUTH_WINDOW="1",
+               XSECURELOCK_KEY_XF86AudioRaiseVolume_COMMAND=f"{KEYS} volume up", XSECURELOCK_KEY_XF86AudioLowerVolume_COMMAND=f"{KEYS} volume down",
+               XSECURELOCK_KEY_XF86AudioMute_COMMAND=f"{KEYS} volume mute", XSECURELOCK_KEY_XF86AudioPlay_COMMAND=f"{KEYS} media toggle",
+               XSECURELOCK_KEY_XF86AudioNext_COMMAND=f"{KEYS} media next", XSECURELOCK_KEY_XF86AudioPrev_COMMAND=f"{KEYS} media prev",
+               XSECURELOCK_KEY_XF86MonBrightnessUp_COMMAND=f"{KEYS} brightness up", XSECURELOCK_KEY_XF86MonBrightnessDown_COMMAND=f"{KEYS} brightness down")
+    was_paused = wall("get_property", "pause")
+    # same video, same moment: the desktop locks in place, and goes on from there afterwards
+    video, start = wall("get_property", "path") or palette.wall(palette.current(), "mp4"), wall("get_property", "time-pos")
+    env.update(NEON_LOCK_VIDEO=video, NEON_LOCK_START="%.3f" % (start or 0))
+    if os.path.exists(POS):
+        os.unlink(POS)
+    wall("set_property", "pause", True)  # nobody sees it now
+    # its own session, so that nothing that happens to this script can end the lock
+    fd = int(env.get("XSS_SLEEP_LOCK_FD", -1))  # from lidd.py: the sleep waits until every copy of it is closed
+    p = subprocess.Popen(["xsecurelock"], env=env, start_new_session=True, pass_fds=[fd] if fd > 2 else [])
+    if fd > 2:
+        os.close(fd)
+    if args:
+        t = threading.Timer(float(args[1]) if len(args) > 1 else 30, lambda: p.send_signal(signal.SIGTERM))
+        t.daemon = True
+        t.start()
+    code = p.wait()
+    try:
+        wall("seek", float(open(POS).read()), "absolute+exact")
+    except (OSError, ValueError):
+        pass
+    if was_paused is False:
+        wall("set_property", "pause", False)
+    if code and not args:  # could not lock (say, a menu held the keyboard): never leave the screen open
+        sys.exit(plain())
+
+
+main()

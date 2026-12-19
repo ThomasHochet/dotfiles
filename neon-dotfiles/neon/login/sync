@@ -1,0 +1,9 @@
+#!/bin/sh
+# Gives the login screen your current wallpaper: it cannot look into your home folder. Run by ../neon whenever
+# the wallpaper or the theme changes. Does nothing until the login screen is installed (./setup).
+OUT=/var/lib/neon-login; [ -w "$OUT" ] || exit 0
+DIR="$(dirname "$(readlink -f "$0")")"; THEME="$1"; W="$2"   # theme id, wallpaper path without .mp4/.png
+put() { [ -f "$1" ] || { rm -f "$2"; return; }; cmp -s "$1" "$2" || { cp --reflink=auto "$1" "$2.new" && chmod 640 "$2.new" && mv -f "$2.new" "$2"; }; }
+exec 9>"$OUT/.lock"; flock 9
+put "$W.mp4" "$OUT/wallpaper.mp4"; put "$W.png" "$OUT/wallpaper.png"; put "$DIR/../palettes/$THEME.json" "$OUT/palette.json"
+printf '{"source": "%s"}\n' "$W.mp4" > "$OUT/wallpaper.json"; chmod 640 "$OUT/wallpaper.json"

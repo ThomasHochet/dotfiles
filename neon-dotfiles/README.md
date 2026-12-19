@@ -61,6 +61,37 @@ the clock opens Morgen, and the power buttons call `~/.config/i3/scripts/powerme
 ~/.config/i3/neon/outline on | off      # cut-corner outline around windows
 ```
 
+### Lock screen
+
+![](docs/lock.jpg)
+
+Needs `xsecurelock` (`sudo pacman -S xsecurelock`), which does the actual locking; the neon part is only picture and prompt.
+It plays your current wallpaper from the same moment, and the desktop goes on from there after unlocking.
+Try it with `~/.config/i3/neon/lock/lock --test` (unlocks by itself after 30 s), then bind it:
+
+```
+bindsym $mod+l exec --no-startup-id ~/.config/i3/neon/lock/lock
+# lock before the laptop sleeps (lid, or Suspend in the power menu)
+# and, on battery only, after 8 minutes idle (times: LOCK_AFTER / OFF_AFTER in lidd.py; it sets xset by itself)
+exec --no-startup-id ~/.config/i3/neon/lock/lid
+```
+
+In classic it runs your own `~/.config/i3/scripts/blur-lock`, or `i3lock`.
+
+### Volume, brightness and media keys
+
+`neon/bar/keys volume up|down|mute|mic`, `brightness up|down`, `media toggle|next|prev`. Bind them in your i3 config, for example:
+
+```
+bindsym XF86AudioRaiseVolume exec --no-startup-id ~/.config/i3/neon/bar/keys volume up
+bindsym XF86MonBrightnessUp exec --no-startup-id ~/.config/i3/neon/bar/keys brightness up
+```
+
+### Keyboard layout
+
+配列 on the bar shows the active layout; click it for the next one. It offers whatever `setxkbmap` has set, for example
+`setxkbmap -layout us,fr -option grp:win_space_toggle`, and follows changes made with the shortcut too (`neon/bar/layout.py`).
+
 ### Calendar
 
 Click the date in the bar. Scroll or use the arrows to change month, click the month to come back to today.
@@ -114,6 +145,24 @@ Websites are not restyled. Made for Firefox 162; a big Firefox redesign can brea
 
 Then pick **Denno Neon** in Settings > Appearance. Its dark version is Neon, its light version Neon White.
 With the base colour scheme on "Adapt to system" it follows the theme switcher. Made for Obsidian 1.15.
+
+
+## Login screen
+
+![login](docs/login.jpg)
+
+"Welcome user." in a turning HUD over your current wallpaper, and a red skull for a wrong password. For LightDM with `lightdm-slick-greeter` (needs `mpv`, `gtk3`, `python-gobject`, `python-xlib`).
+LightDM still checks the password and starts the session. No existing file is edited: one entry in `/usr/local/share/xgreeters`
+is read before LightDM's own, and it shows slick-greeter whenever the neon one is off, broken, too slow or crashed.
+
+```
+sudo neon/login/setup install   # files in place, nothing changes yet
+sudo neon/login/setup try       # use it until the next restart
+dm-tool switch-to-greeter       # see it without closing anything
+sudo neon/login/setup on        # keep it        (off / remove / status)
+```
+
+Keys: F1 classic login, F2 session, Tab user, F11 F11 restart, F12 F12 shut down. Run `install` again after changing files here.
 
 ## Make your own theme
 

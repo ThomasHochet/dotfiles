@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# What the volume, brightness and media keys do.
+#   keys volume up|down|mute|mic [STEP]    keys brightness up|down    keys media toggle|next|prev
+# Shows a pop-up: the neon one while a neon theme runs, a plain notification in classic.
+export LC_ALL=C   # pactl and brightnessctl answer in the system language otherwise
+DIR="$(dirname "$(readlink -f "$0")")"
+FIFO="${XDG_RUNTIME_DIR:-/tmp}/neon-osd.fifo"
+SINK=@DEFAULT_SINK@ SOURCE=@DEFAULT_SOURCE@
+
+show() {  # show KIND PERCENT OFF(0|1)
+    if [ -p "$FIFO" ] && pgrep -f "neon/bar/osd.py" >/dev/null; then
+        echo "$*" 1<>"$FIFO"
+    else
+        local name=Volume; case "$1" in bright) name=Brightness ;; mic) name=Microphone ;; esac
+        dunstify -t 1200 -r 2593 -u low -h "int:value:$2" "$name" "$([ "$3" = 1 ] && echo off || echo "$2%")"
+    fi
+}
+percent() { pactl "get-$1-volume" "$2" | grep -o '[0-9]*%' | head -1 | tr -d %; }
+muted() { pactl "get-$1-mute" "$2" | grep -q yes && echo 1 || echo 0; }
+
+case "$1 $2" in
+    "volume up")
+        pactl set-sink-mute $SINK 0
+        v=$(( $(percent sink $SINK) + ${3:-5} )); pactl set-sink-volume $SINK $(( v > 100 ? 100 : v ))%
+        show volume "$(percent sink $SINK)" 0 ;;
+    "volume down") pactl set-sink-volume $SINK "-${3:-5}%"; show volume "$(percent sink $SINK)" "$(muted sink $SINK)" ;;
+    "volume mute") pactl set-sink-mute $SINK toggle; show volume "$(percent sink $SINK)" "$(muted sink $SINK)" ;;
+    "volume mic") pactl set-source-mute $SOURCE toggle; show mic "$(percent source $SOURCE)" "$(muted source $SOURCE)" ;;
+    "brightness up"|"brightness down")  # even steps for the eye, never fully black
+        s=5%+; [ "$2" = down ] && s=5%-
+        p=$(brightnessctl -c backlight -m -e4 -n480 set $s | cut -d, -f4); show bright "${p%\%}" 0 ;;
+    "media toggle"|"media next"|"media prev") exec "$DIR/../desktop/media.py" "$2" ;;
+    *) sed -n '2,4p' "$0"; exit 1 ;;
+esac

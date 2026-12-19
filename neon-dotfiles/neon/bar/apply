@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""Rebuild and reload only the bar, calendar, pop-ups and dashboard (no picom or wallpaper restart)."""
+import os, subprocess, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+import palette
+
+p = palette.active()
+for f in ("eww.scss", "eww.yuck"):
+    with open(f"{palette.HERE}/templates/eww/{f}") as i, open(f"{palette.ACTIVE}/eww/{f}.tmp", "w") as o:
+        o.write(palette.render(i.read(), p))
+    os.replace(f"{palette.ACTIVE}/eww/{f}.tmp", f"{palette.ACTIVE}/eww/{f}")
+subprocess.run(["eww", "-c", f"{palette.ACTIVE}/eww", "reload"])

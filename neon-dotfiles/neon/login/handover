@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""Succeeds when the login screen left its last frame of this video on the screen less than a minute ago."""
+import json, sys, time
+try:
+    p = json.load(open("/var/lib/neon-login/position"))
+    sys.exit(0 if p["source"] == sys.argv[1] and p["pos"] is not None and 0 <= time.time() - p["at"] < 60 else 1)
+except (OSError, ValueError, KeyError, TypeError):
+    sys.exit(1)

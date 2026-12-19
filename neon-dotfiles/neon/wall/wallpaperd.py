@@ -22,6 +22,9 @@ VIDEO = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/.local/share
 SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "neon-wall.sock")
 
 
+START = 0
+
+
 def make_window():
     d = display.Display()
     scr = d.screen()
@@ -29,7 +32,7 @@ def make_window():
     g = root.get_geometry()
     win = root.create_window(0, 0, g.width, g.height, 0, scr.root_depth,
                              X.InputOutput, X.CopyFromParent,
-                             background_pixel=scr.black_pixel,
+                             **({"background_pixmap": X.NONE} if START else {"background_pixel": scr.black_pixel}),  # keep the last frame
                              override_redirect=True,
                              event_mask=X.ExposureMask)
     win.set_wm_class("neon-wall", "NeonWall")
@@ -44,6 +47,17 @@ def make_window():
     return d, win
 
 
+def handover():
+    """Where the login screen stopped the same video a moment ago (../login), else 0."""
+    try:
+        p = json.load(open("/var/lib/neon-login/position"))
+        if p["source"] == VIDEO and 0 <= time.time() - p["at"] < 60:
+            return float(p["pos"])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return 0
+
+
 class Player:
     def __init__(self, wid):
         self.wid = wid
@@ -55,14 +69,31 @@ class Player:
         if os.path.exists(SOCK):
             os.unlink(SOCK)
         self.proc = subprocess.Popen([
-            "mpv", f"--wid={self.wid}", "--loop-file=inf", "--no-audio",
+            "mpv", f"--wid={self.wid}", "--loop-file=inf", "--no-audio", "--stop-screensaver=no",
             "--no-osc", "--osd-level=0", "--no-input-default-bindings",
             "--input-vo-keyboard=no", "--no-input-cursor", "--cursor-autohide=no",
             "--vo=gpu", "--gpu-api=opengl", "--hwdec=auto-safe", "--panscan=1.0", "--msg-level=all=error",
             f"--pause={'yes' if paused else 'no'}",
-            f"--input-ipc-server={SOCK}", VIDEO,
+            f"--input-ipc-server={SOCK}", f"--start={START}", VIDEO,
         ], stdin=subprocess.DEVNULL)
         self.paused = paused
+        if START:
+            threading.Thread(target=self.start_once, daemon=True).start()
+
+    def start_once(self):
+        """--start would also count for every later round of the loop."""
+        global START
+        START = 0
+        for _ in range(50):
+            time.sleep(.2)
+            try:
+                with socket.socket(socket.AF_UNIX) as s:
+                    s.connect(SOCK)
+                    s.sendall(b'{"command": ["set_property", "options/start", "none"]}\n')
+                    s.recv(4096)
+                    return
+            except OSError:
+                pass
 
     def set_paused(self, paused):
         with self.lock:
@@ -87,6 +118,8 @@ class Player:
 
 
 def main():
+    global START
+    START = handover()
     d, win = make_window()
     i3 = i3ipc.Connection()
 

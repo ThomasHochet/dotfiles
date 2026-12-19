@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Keeps lidd.py (lock before sleep) running; it ends by itself at logout. Start it from i3:  exec --no-startup-id .../lock/lid
+until python3 "$(dirname "$(readlink -f "$0")")/lidd.py"; do sleep 2; done

@@ -22,12 +22,17 @@ restart_dunst() {  # restart_dunst [config]
     setsid -f dunst ${1:+-config "$1"} >"$LOG/dunst.log" 2>&1
 }
 
-wallpaper() {  # your own (see ./wallpaper) if there is one, else the rendered one
+pick() {  # your own (see ./wallpaper) if there is one, else the rendered one
     W="$DATA/wall/$THEME_ID"
     PICK="$(cat "$DATA/wall/pick/$THEME_ID" 2>/dev/null)"
     [ -n "$PICK" ] && [ -f "$DATA/wall/library/$PICK.mp4" ] && W="$DATA/wall/library/$PICK"
+}
+
+wallpaper() {
+    pick
     [ -f "$W.png" ] || python3 "$DIR/wall/render.py" "$THEME_ID" --still
-    feh --no-fehbg --bg-fill "$W.png"
+    setsid -f "$DIR/login/sync" "$THEME_ID" "$W" >"$LOG/login-sync.log" 2>&1   # the login screen shows the same one
+    [ -f "$W.mp4" ] && "$DIR/login/handover" "$W.mp4" || feh --no-fehbg --bg-fill "$W.png"   # just logged in: its last frame is still there
     [ -f "$W.mp4" ] && setsid -f python3 "$DIR/wall/wallpaperd.py" "$W.mp4" >"$LOG/wall.log" 2>&1
 }
 
@@ -57,6 +62,10 @@ case "$1" in
         pkill -9 -f "^mpv .*neon-wall.sock"
         wallpaper
         ;;
+    login)  # give the login screen the current wallpaper (see login/setup)
+        . "$ACTIVE/env" || exit 1
+        pick; "$DIR/login/sync" "$THEME_ID" "$W"
+        ;;
     kill) kill_daemons ;;
     stop)  # back to classic: your own dunst, picom and app themes
         kill_daemons
@@ -64,5 +73,5 @@ case "$1" in
         restart_dunst
         "$DIR/picom-swap" classic
         ;;
-    *) echo "usage: $0 start|stop|wall|kill"; exit 1 ;;
+    *) echo "usage: $0 start|stop|wall|login|kill"; exit 1 ;;
 esac

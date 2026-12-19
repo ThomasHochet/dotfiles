@@ -1,0 +1,22 @@
+#!/bin/sh
+# What LightDM starts as its greeter (as the user "lightdm"). Shows the neon login when it is switched on,
+# and your normal one (slick-greeter) in every other case: switched off, broken, too slow, or crashed.
+LIB=/usr/local/lib/neon-login
+STATE=/run/lightdm/neon-login; mkdir -p "$STATE" 2>/dev/null
+classic() { echo "neon-login: $1, using slick-greeter"; exec slick-greeter; }
+
+[ -e "$LIB/enabled" ] || [ -e /run/neon-login.try ] || classic "switched off"
+[ -e "$STATE/failed" ] && classic "it failed earlier since the last start of the computer"
+
+rm -f "$STATE/ready"
+NEON_READY="$STATE/ready" python3 -I "$LIB/greeter.py" & PID=$!
+trap 'kill $PID 2>/dev/null; wait $PID; exit 0' TERM INT HUP
+# it has 15 s to connect to LightDM and show its picture
+( i=0; while [ $i -lt 30 ]; do sleep .5; [ -e "$STATE/ready" ] && exit; kill -0 $PID 2>/dev/null || exit; i=$((i+1)); done
+  echo "neon-login: not ready after 15 s"; kill -9 $PID ) &
+wait $PID; CODE=$?
+[ $CODE = 0 ] && exit 0
+[ $CODE = 10 ] && classic "asked for with F1"
+: > "$STATE/failed"
+pkill -KILL -u "$(id -u)" -f 'neon-login-mpv'  # its picture must not stay on top
+classic "stopped with code $CODE"
